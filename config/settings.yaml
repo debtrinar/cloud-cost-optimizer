@@ -1,0 +1,15 @@
+# AWS region where your EC2 instances live.
+# Must match the region in terraform/envs/dev/main.tf
+region: us-east-1
+
+# Only instances with this Project tag are analysed
+project_tag: cloud-cost-optimizer
+
+# How many days of CloudWatch history to read
+lookback_days: 14
+
+# Size of each data bucket in seconds (3600 = one value per hour)
+metric_period_seconds: 3600
+
+# How many days of cost data to read
+cost_lookback_days: 30
