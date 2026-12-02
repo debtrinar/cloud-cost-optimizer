@@ -13,3 +13,18 @@ metric_period_seconds: 3600
 
 # How many days of cost data to read
 cost_lookback_days: 30
+
+
+# ---- Rule engine thresholds ----
+idle_cpu_percent: 5            # mean CPU below this = idle candidate
+idle_network_mb_per_hour: 5    # and network traffic below this = truly idle
+low_cpu_percent: 20            # theta_low: mean CPU below this = downsize candidate
+high_cpu_percent: 80           # theta_high: mean CPU above this = upsize candidate
+min_data_hours: 24             # less data than this = not enough to judge
+offhours_running_percent: 50   # office-hours server running more than this % of off-hours = schedule
+
+office_hours:
+  timezone: Asia/Kolkata
+  start_hour: 9
+  end_hour: 19
+  weekdays_only: true

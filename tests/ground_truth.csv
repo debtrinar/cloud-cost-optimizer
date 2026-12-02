@@ -1,0 +1,4 @@
+instance_name,expected_action
+costopt-dev-idle-1,decommission
+costopt-dev-idle-2,decommission
+costopt-dev-dev-24x7,schedule

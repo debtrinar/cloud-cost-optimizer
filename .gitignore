@@ -14,3 +14,4 @@ node_modules/
 secrets/
 "@ | Set-Content -Path .gitignore -Encoding asciidata/
 data/
+!tests/ground_truth.csv
