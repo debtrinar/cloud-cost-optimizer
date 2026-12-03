@@ -4,133 +4,410 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cloud Cost Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2230; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#12151c; --card:#1b2030; --text:#e6e9f0; --muted:#98a1b3; --line:#2a3145; --accent:#6aa0ff; }
+  :root {
+    --bg:#eef1f6; --panel:#fff; --soft:#f6f8fb; --text:#0f1b2d; --muted:#5a6b82; --line:#dde3ec;
+    --navy:#0b2545; --accent:#0e7c86; --save:#0e7c86; --warn:#b26a00; --danger:#b42318;
+    --shadow:0 1px 2px rgba(11,37,69,.06),0 4px 14px rgba(11,37,69,.04);
+    --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
   }
-  body { margin:0; font-family:system-ui,Segoe UI,Arial,sans-serif; background:var(--bg); color:var(--text); }
-  header { display:flex; justify-content:space-between; align-items:center; padding:16px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:8px; }
-  h1 { font-size:20px; margin:0; } h2 { font-size:16px; margin:0 0 10px; }
-  main { padding:16px; max-width:1100px; margin:0 auto; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; background:none; border:none; padding:0; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
-  .k { color:var(--muted); font-size:13px; } .v { font-size:24px; font-weight:600; margin-top:4px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; display:block; overflow-x:auto; }
-  th,td { text-align:left; padding:8px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  td.wrap { white-space:normal; min-width:220px; }
-  .badge { padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; color:#fff; }
-  .decommission{background:#c0392b} .downsize{background:#d68910} .schedule{background:#2874a6}
-  .upsize{background:#7d3c98} .retain{background:#1e8449} .insufficient_data{background:#7f8c8d}
-  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:5px 10px; cursor:pointer; }
-  button.alt { background:transparent; color:var(--text); border:1px solid var(--line); }
-  .charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; background:none; border:none; padding:0; }
-  .charts > div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
-  #latency { color:var(--muted); font-size:13px; }
+  :root[data-theme="dark"] {
+    --bg:#0a121e; --panel:#111c2b; --soft:#16233a; --text:#e8eef7; --muted:#92a3bb; --line:#22324a;
+    --navy:#0d1f3a; --accent:#3cc7d1; --save:#3cc7d1; --warn:#f0a53a; --danger:#f97066; --shadow:none;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 var(--sans); }
+  .num { font-variant-numeric:tabular-nums; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  header { background:var(--navy); color:#fff; }
+  .bar { max-width:1400px; margin:0 auto; padding:18px 28px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .brand { margin-right:auto; }
+  .brand h1 { margin:0; font:700 24px/1.2 var(--serif); letter-spacing:-.01em; }
+  .brand p { margin:2px 0 0; color:#a9bad2; font-size:13px; }
+  .tag { font-size:12px; font-weight:600; padding:3px 10px; border-radius:99px; border:1px solid rgba(255,255,255,.35); color:#e4ecf8; }
+  .tag.demo { background:#f0a53a; border-color:#f0a53a; color:#2b1a00; }
+  .hbtn { font:inherit; font-size:13px; font-weight:500; color:#fff; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25); border-radius:7px; padding:5px 12px; cursor:pointer; }
+  .hbtn:hover { background:rgba(255,255,255,.2); }
+  .auto { display:flex; gap:6px; align-items:center; font-size:13px; color:#c9d6e8; cursor:pointer; }
+  .sub-bar { max-width:1400px; margin:0 auto; padding:0 28px 10px; color:#8fa5c4; font-size:12.5px; }
+
+  main { max-width:1400px; margin:0 auto; padding:22px 28px 48px; }
+  .banner { display:none; border:1px solid var(--danger); color:var(--danger); background:var(--panel); border-radius:8px; padding:10px 14px; margin-bottom:16px; }
+  .banner.show { display:block; }
+  h2 { margin:0; font:600 16px/1.3 var(--serif); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .head { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:14px 20px; border-bottom:1px solid var(--line); }
+  .head h2 { margin-right:auto; }
+  .note { color:var(--muted); font-size:12.5px; }
+
+  /* pipeline */
+  .pipe { display:grid; grid-template-columns:repeat(5,1fr); }
+  .step { position:relative; padding:16px 20px 16px 56px; border-right:1px solid var(--line); }
+  .step:last-child { border-right:0; }
+  .step .n { position:absolute; left:18px; top:16px; width:26px; height:26px; border-radius:50%; background:var(--navy); color:#fff; font-weight:600; font-size:13px; display:grid; place-items:center; }
+  .step .t { font-weight:600; }
+  .step .m { color:var(--muted); font-size:12px; }
+  .step .c { margin-top:6px; font-size:13px; }
+  .step .c b { font:700 20px var(--serif); margin-right:4px; }
+
+  /* savings */
+  .money { display:grid; grid-template-columns:minmax(360px,1.6fr) repeat(3,1fr); gap:20px; margin-bottom:20px; }
+  .hero { padding:20px 24px; border-left:5px solid var(--save); }
+  .hero .lbl { color:var(--muted); font-size:13px; }
+  .hero .big { font:700 46px/1.1 var(--serif); letter-spacing:-.02em; color:var(--save); margin:2px 0 14px; }
+  .hero .big small { font:400 15px var(--sans); color:var(--muted); letter-spacing:0; margin-left:6px; }
+  .split { display:flex; height:12px; border-radius:99px; overflow:hidden; background:var(--line); gap:2px; }
+  .split i { display:block; height:100%; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font-size:12.5px; color:var(--muted); }
+  .legend span::before { content:""; display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; background:var(--c); }
+  .legend b { color:var(--text); font-weight:600; }
+  .kpi { padding:18px 20px; }
+  .kpi .lbl { color:var(--muted); font-size:13px; }
+  .kpi .val { font:700 32px/1.15 var(--serif); margin-top:4px; }
+  .kpi .sub { color:var(--muted); font-size:12.5px; }
+
+  /* controls + table */
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { font:inherit; font-size:12.5px; background:transparent; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:2px 11px; cursor:pointer; }
+  .chip[aria-pressed="true"] { background:var(--navy); color:#fff; border-color:var(--navy); }
+  input.search { font:inherit; padding:5px 10px; border:1px solid var(--line); border-radius:7px; background:var(--soft); color:var(--text); width:190px; }
+  .tw { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-weight:600; font-size:12.5px; color:var(--muted); padding:10px 16px; background:var(--soft); border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:12px 16px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  tr.row { cursor:pointer; } tr.row:hover { background:var(--soft); }
+  tr.det td { background:var(--soft); padding:12px 16px 14px 52px; }
+  .right { text-align:right; }
+  .nm { font-weight:600; } .sm { color:var(--muted); font-size:12px; }
+  .car { display:inline-block; width:14px; color:var(--muted); transition:transform .15s; }
+  tr.open .car { transform:rotate(90deg); }
+  .why { color:var(--muted); min-width:240px; max-width:380px; }
+  .cpu { display:flex; align-items:center; gap:8px; min-width:120px; }
+  .cpu b { width:46px; text-align:right; }
+  .cpu i { flex:1; height:6px; background:var(--line); border-radius:9px; overflow:hidden; min-width:40px; }
+  .cpu i u { display:block; height:100%; background:var(--accent); }
+  .sv { font-weight:600; color:var(--save); } .zero { color:var(--muted); }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .a-decommission { color:#c2271a; background:rgba(194,39,26,.1); } .a-downsize { color:#a35f00; background:rgba(214,134,0,.12); }
+  .a-schedule { color:#2257b8; background:rgba(34,87,184,.1); } .a-upsize { color:#7a3bb5; background:rgba(122,59,181,.1); }
+  .a-retain { color:#177a42; background:rgba(23,122,66,.1); } .a-insufficient_data,.s-rejected { color:#5d6c80; background:rgba(93,108,128,.12); }
+  .s-pending { color:#a35f00; background:rgba(214,134,0,.12); } .s-approved { color:#2257b8; background:rgba(34,87,184,.1); } .s-executed { color:#177a42; background:rgba(23,122,66,.1); }
+  :root[data-theme="dark"] .badge { filter:brightness(1.5) saturate(.9); }
+  .btn { font:inherit; font-size:12.5px; font-weight:600; border-radius:6px; padding:3px 11px; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--text); }
+  .btn.pri { background:var(--accent); border-color:var(--accent); color:#fff; } .btn:disabled { opacity:.5; }
+  .btns { display:flex; gap:6px; justify-content:flex-end; }
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(110px,1fr)); gap:14px; max-width:620px; }
+  .stats div b { display:block; font:700 18px var(--serif); } .stats span { color:var(--muted); font-size:12px; }
+  .empty { padding:36px; text-align:center; color:var(--muted); }
+  .empty code { background:var(--soft); border:1px solid var(--line); border-radius:5px; padding:1px 6px; }
+
+  .charts { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:20px; }
+  .cb { padding:16px 20px 20px; } .cb .note { margin:2px 0 12px; }
+  .cv { position:relative; height:290px; }
+  footer { color:var(--muted); font-size:12.5px; text-align:center; margin-top:8px; }
+
+  #toasts { position:fixed; right:18px; bottom:18px; display:flex; flex-direction:column; gap:8px; z-index:20; }
+  .toast { background:var(--navy); color:#fff; padding:10px 14px; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.3); } .toast.err { background:var(--danger); }
+  /* agent chat */
+  .fab { position:fixed; right:22px; bottom:22px; z-index:14; font:inherit; font-weight:600; background:var(--navy); color:#fff; border:0; border-radius:99px; padding:11px 20px; cursor:pointer; box-shadow:0 6px 20px rgba(11,37,69,.35); }
+  :root[data-theme="dark"] .fab { background:var(--accent); color:#06222a; }
+  .chat { position:fixed; top:0; right:0; bottom:0; width:min(430px,100vw); z-index:15; background:var(--panel); border-left:1px solid var(--line); box-shadow:-8px 0 30px rgba(0,0,0,.15); display:flex; flex-direction:column; transform:translateX(105%); transition:transform .2s; }
+  .chat.open { transform:none; }
+  .chat-h { display:flex; align-items:center; gap:8px; padding:14px 16px; border-bottom:1px solid var(--line); }
+  .chat-h h2 { margin-right:auto; }
+  .chat-log { flex:1; overflow-y:auto; padding:16px; }
+  .msg { margin:0 0 12px; max-width:92%; white-space:pre-wrap; overflow-wrap:anywhere; padding:8px 12px; }
+  .msg.u { margin-left:auto; background:var(--navy); color:#fff; border-radius:12px 12px 2px 12px; }
+  .msg.a { background:var(--soft); border:1px solid var(--line); border-radius:12px 12px 12px 2px; }
+  .msg.wait { color:var(--muted); font-style:italic; }
+  .used { font-size:11.5px; color:var(--muted); margin-top:6px; white-space:normal; }
+  .confirm { border:1px solid var(--warn); border-radius:8px; padding:10px 12px; margin:0 0 12px; }
+  .confirm p { margin:0 0 8px; }
+  .sugg { display:flex; flex-wrap:wrap; gap:6px; padding:0 16px 10px; }
+  .chat-f { display:flex; gap:8px; padding:12px 16px 16px; border-top:1px solid var(--line); }
+  .chat-f input { flex:1; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:7px; background:var(--soft); color:var(--text); }
+  @media (max-width:980px) { .pipe { grid-template-columns:1fr 1fr; } .money { grid-template-columns:1fr 1fr; } .hero { grid-column:1/-1; } .charts { grid-template-columns:1fr; } main,.bar,.sub-bar { padding-left:14px; padding-right:14px; } }
+  @media print {
+    .hbtn,.auto,.search,.btns,.car,#toasts,.fab,.chat { display:none !important; }
+    :root,:root[data-theme="dark"] { --bg:#fff; } body { background:#fff; } .panel { box-shadow:none; break-inside:avoid; }
+    header,.chip[aria-pressed="true"],.step .n { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
 </style>
 </head>
 <body>
-<header><h1>Cloud Cost Optimization Dashboard</h1><span id="latency"></span></header>
+<header>
+  <div class="bar">
+    <div class="brand"><h1>Cloud Cost Optimization Dashboard</h1><p>DevOps automation and Infrastructure as Code on AWS</p></div>
+    <span class="tag">Dry run: no AWS changes</span>
+    <span class="tag demo" id="demoTag" hidden>Demo data (synthetic)</span>
+    <label class="auto"><input type="checkbox" id="auto"> Auto-refresh</label>
+    <button class="hbtn" id="refresh" type="button">Refresh</button>
+    <button class="hbtn" id="theme" type="button" aria-label="Switch colour theme">Dark</button>
+  </div>
+  <div class="sub-bar num" id="meta">Loading…</div>
+</header>
+
 <main>
-  <section class="cards" id="cards"></section>
-  <section><h2>Recommendations</h2><table id="recs"></table></section>
-  <section><h2>Proposals</h2><table id="props"></table></section>
-  <section class="charts">
-    <div><h2>CPU utilisation (%)</h2><canvas id="cpu"></canvas></div>
-    <div><h2>Daily cost (USD)</h2><canvas id="cost"></canvas></div>
+  <div class="banner" id="banner" role="alert"></div>
+
+  <section class="panel" aria-label="Pipeline status"><div class="pipe" id="pipe"></div></section>
+
+  <section class="money" id="money" aria-label="Savings summary"></section>
+
+  <section class="panel" aria-labelledby="ta">
+    <div class="head">
+      <h2 id="ta">Instance recommendations</h2>
+      <div class="chips" id="chips"></div>
+      <input class="search" id="search" type="search" placeholder="Search instances" aria-label="Search instances">
+    </div>
+    <div class="tw"><table id="table"></table></div>
   </section>
+
+  <section class="charts">
+    <div class="panel cb"><h2>CPU utilisation</h2><p class="note">Average CPU % per instance, from CloudWatch.</p><div class="cv"><canvas id="cpu"></canvas></div></div>
+    <div class="panel cb"><h2>Daily cost by service</h2><p class="note">Whole AWS account, from Cost Explorer (USD).</p><div class="cv"><canvas id="cost"></canvas></div></div>
+  </section>
+  <footer>Decisions are logged to data/agent_log.jsonl. Approved actions run only when execute.py is called with --apply.</footer>
 </main>
+<button class="fab" id="fab" type="button">Ask the agent</button>
+<aside class="chat" id="chat" aria-label="Cost agent">
+  <div class="chat-h"><h2>Cost agent</h2><span class="note">local model, dry run</span>
+    <button class="btn" id="chatReset" type="button">Clear</button><button class="btn" id="chatClose" type="button" aria-label="Close agent">Close</button></div>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+  <div class="sugg" id="sugg">
+    <button class="chip" type="button">Which instances are wasting money?</button>
+    <button class="chip" type="button">Summarise the savings</button>
+    <button class="chip" type="button">Propose actions for all that need one</button>
+    <button class="chip" type="button">Approve the pending decommission</button>
+  </div>
+  <form class="chat-f" id="chatForm"><input id="chatIn" type="text" maxlength="1000" placeholder="Type a command or question" aria-label="Message to the agent" autocomplete="off"><button class="btn pri" type="submit" id="chatSend">Send</button></form>
+</aside>
+<div id="toasts" aria-live="polite"></div>
+
 <script>
 const $ = (id) => document.getElementById(id);
-const get = (url) => fetch(url).then((r) => r.json());
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const badge = (a) => `<span class="badge ${esc(a)}">${esc(a)}</span>`;
-const COLORS = ['#2563eb', '#d97706', '#059669', '#9333ea', '#dc2626'];
-let cpuChart, costChart;
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = (n) => '$' + Number(n || 0).toFixed(2);
+const PAL = ['#0e7c86','#2f6fd6','#e0951a','#8e4bd0','#d6402f','#64748b','#14b8a6'];
+const ACT = { decommission:'#c2271a', downsize:'#d68600', schedule:'#2257b8', upsize:'#7a3bb5' };
+const ORDER = ['decommission','schedule','downsize','upsize','retain','insufficient_data'];
+const DEMO = new URLSearchParams(location.search).has('demo');
+const S = { recs:[], savings:[], props:{}, metrics:[], costs:[], filter:'all', q:'', open:new Set(), at:null, ms:0 };
+let cpuChart, costChart, timer;
 
+/* ---------- synthetic data for screenshots (?demo=1) ---------- */
+function demoData() {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const price = { 't3.micro':.0104, 't3.small':.0208, 't3.medium':.0416, 't3.large':.0832, 'm5.large':.096 };
+  const spec = [
+    ['web-prod-1','t3.large',46.2,'retain','healthy: mean CPU 46.2%'],
+    ['web-prod-2','t3.large',41.8,'retain','healthy: mean CPU 41.8%'],
+    ['api-staging-1','m5.large',7.9,'downsize','underused: mean CPU 7.9% is below 20%'],
+    ['etl-batch-dev','t3.medium',12.4,'schedule','tagged office-hours but running 100% of off-hours'],
+    ['qa-runner-3','t3.medium',0.3,'decommission','idle: mean CPU 0.3% and network 0.08 MB/h'],
+    ['legacy-demo','t3.small',0.2,'decommission','idle: mean CPU 0.2% and network 0.05 MB/h'],
+    ['cache-dev','t3.small',91.5,'upsize','overloaded: mean CPU 91.5% is above 80%'],
+    ['sandbox-new','t3.micro',2.1,'insufficient_data','only 6h of data, need 24h'],
+  ];
+  const d = { recs:[], savings:[], metrics:[], costs:[], props:{
+    'api-staging-1':{action:'downsize',status:'pending',reason:''}, 'etl-batch-dev':{action:'schedule',status:'pending',reason:''},
+    'qa-runner-3':{action:'decommission',status:'approved',reason:''}, 'legacy-demo':{action:'decommission',status:'executed',reason:''},
+    'cache-dev':{action:'upsize',status:'pending',reason:''} } };
+  const t0 = Date.now() - 72 * 3600e3;
+  spec.forEach(([name, type, cpu, action, reason]) => {
+    const base = price[type] * 730;
+    const save = action === 'decommission' ? base : action === 'schedule' ? base * (1 - 50 / 168) : action === 'downsize' ? base * .5 : 0;
+    d.recs.push({ name, instance_type:type, state:'running', hours_observed:action === 'insufficient_data' ? 6 : 72, mean_cpu:cpu, p95_cpu:Math.min(100, cpu * 1.7), max_cpu:Math.min(100, cpu * 2.5), network_mb_per_hour:cpu < 1 ? .06 : cpu * 3.2, offhours_running_pct:action === 'schedule' ? 100 : 0, action, reason });
+    d.savings.push({ name, instance_type:type, action, baseline_usd_month:base, saving_usd_month:save });
+    if (action !== 'insufficient_data') for (let h = 0; h < 72; h++) {
+      const ts = new Date(t0 + h * 3600e3);
+      const v = Math.max(.1, cpu * (1 + (rnd() - .5) * .45) + (cpu > 30 && cpu < 60 ? 6 * Math.sin(h / 24 * 6.28) : 0));
+      d.metrics.push({ name, timestamp:ts.toISOString().slice(0, 19).replace('T', ' '), cpu_percent:Math.min(100, v) });
+    }
+  });
+  const svc = [['Amazon EC2',.95],['Amazon EBS',.14],['Amazon S3',.04],['AmazonCloudWatch',.06],['Data Transfer',.05]];
+  for (let i = 28; i >= 1; i--) svc.forEach(([service, b]) => d.costs.push({ date:new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), service, cost_usd:b * (.9 + rnd() * .25) }));
+  return d;
+}
+
+/* ---------- load ---------- */
+async function get(u) { const r = await fetch(u); if (!r.ok) throw new Error(`${u} returned ${r.status}`); return r.json(); }
 async function load() {
   const t0 = performance.now();
-  const [recs, savings, props, metrics, costs] = await Promise.all([
-    get('/api/recommendations'), get('/api/savings'), get('/api/proposals'),
-    get('/api/metrics'), get('/api/costs'),
-  ]);
-  $('latency').textContent = `Data loaded in ${Math.round(performance.now() - t0)} ms`;
-  renderCards(recs, savings);
-  renderRecs(recs);
-  renderProps(props);
-  renderCpu(metrics);
-  renderCost(costs);
+  try {
+    if (DEMO) Object.assign(S, S.at ? {} : demoData());
+    else {
+      const [recs, savings, props, metrics, costs] = await Promise.all(['recommendations','savings','proposals','metrics','costs'].map((k) => get('/api/' + k)));
+      Object.assign(S, { recs, savings, props, metrics, costs });
+    }
+    Object.assign(S, { ms:Math.round(performance.now() - t0), at:new Date() });
+    $('banner').classList.remove('show'); render();
+  } catch (e) {
+    $('banner').textContent = `Could not load data: ${e.message}. Start the API with: python -m uvicorn api.main:app --port 8000`;
+    $('banner').classList.add('show');
+  }
+}
+function render() {
+  $('demoTag').hidden = !DEMO;
+  $('meta').textContent = `Last updated ${S.at.toLocaleString()}  ·  data loaded in ${S.ms} ms`;
+  pipeline(); money(); chips(); table(); charts();
 }
 
-function renderCards(recs, savings) {
-  const base = savings.reduce((s, r) => s + (Number(r.baseline_usd_month) || 0), 0);
-  const save = savings.reduce((s, r) => s + (Number(r.saving_usd_month) || 0), 0);
-  const pct = base ? Math.round((100 * save) / base) : 0;
-  const items = [
-    ['Instances', recs.length],
-    ['Est. monthly compute cost', '$' + base.toFixed(2)],
-    ['Est. monthly saving', '$' + save.toFixed(2)],
-    ['Estimated reduction', pct + '%'],
+/* ---------- pipeline (maps to the paper's layers) ---------- */
+function pipeline() {
+  const P = Object.values(S.props), cnt = (s) => P.filter((p) => p.status === s).length;
+  const steps = [
+    ['Collect','collector.py',S.recs.length,'instances',`${S.metrics.length.toLocaleString()} metric samples`],
+    ['Analyse','rules.py',S.recs.length,'classified',`${S.recs.filter((r) => !['retain','insufficient_data'].includes(r.action)).length} need action`],
+    ['Propose','advisor.py',P.length,'proposals','recorded by the AI advisor'],
+    ['Approve','human decision',cnt('pending'),'pending',`${cnt('approved')} approved · ${cnt('rejected')} rejected`],
+    ['Execute','execute.py',cnt('executed'),'executed','dry run unless --apply'],
   ];
-  $('cards').innerHTML = items.map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  $('pipe').innerHTML = steps.map(([t, m, n, u, s], i) => `<div class="step"><span class="n">${i + 1}</span><div class="t">${t}</div><div class="m">${m}</div><div class="c num"><b>${n}</b>${u}</div><div class="m">${s}</div></div>`).join('');
 }
 
-function renderRecs(recs) {
-  if (!recs.length) { $('recs').innerHTML = '<tr><td>No data yet. Run the collector and rules.</td></tr>'; return; }
-  $('recs').innerHTML = '<tr><th>Instance</th><th>Type</th><th>State</th><th>Hours of data</th><th>Mean CPU %</th><th>Action</th><th>Reason</th></tr>' +
-    recs.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.instance_type)}</td><td>${esc(r.state)}</td><td>${esc(r.hours_observed)}</td><td>${esc(r.mean_cpu)}</td><td>${badge(r.action)}</td><td class="wrap">${esc(r.reason)}</td></tr>`).join('');
+/* ---------- savings ---------- */
+function money() {
+  const base = S.savings.reduce((t, r) => t + (+r.baseline_usd_month || 0), 0);
+  const save = S.savings.reduce((t, r) => t + (+r.saving_usd_month || 0), 0);
+  const pct = base ? Math.round(100 * save / base) : 0;
+  const by = {}; S.savings.forEach((r) => { if (+r.saving_usd_month > 0) by[r.action] = (by[r.action] || 0) + +r.saving_usd_month; });
+  const segs = Object.entries(by).map(([a, v]) => [a, v, ACT[a] || '#64748b']).concat([['kept', Math.max(0, base - save), 'var(--line)']]);
+  const pend = Object.values(S.props).filter((p) => p.status === 'pending').length;
+  $('money').innerHTML = `
+    <div class="panel hero" style="margin:0"><div class="lbl">Potential monthly saving</div>
+      <div class="big num">${usd(save)}<small>${pct}% of ${usd(base)} compute</small></div>
+      <div class="split" role="img" aria-label="Saving breakdown by action">${segs.map(([a, v, c]) => `<i style="flex:${v || 0};background:${c}" title="${a}"></i>`).join('')}</div>
+      <div class="legend num">${segs.filter((s) => s[0] !== 'kept').map(([a, v, c]) => `<span style="--c:${c}">${a} <b>${usd(v)}</b></span>`).join('')}<span style="--c:var(--line)">cost kept <b>${usd(base - save)}</b></span></div>
+      <p class="note" style="margin:10px 0 0">Projection from on-demand list prices if every recommendation is applied. It is not billed spend.</p></div>
+    <div class="panel kpi" style="margin:0"><div class="lbl">Instances monitored</div><div class="val num">${S.recs.length}</div><div class="sub">${S.recs.filter((r) => !['retain','insufficient_data'].includes(r.action)).length} need action</div></div>
+    <div class="panel kpi" style="margin:0"><div class="lbl">Awaiting decision</div><div class="val num">${pend}</div><div class="sub">pending proposals</div></div>
+    <div class="panel kpi" style="margin:0"><div class="lbl">Monthly compute cost</div><div class="val num">${usd(base)}</div><div class="sub">current estimate</div></div>`;
 }
 
-function renderProps(props) {
-  const rows = Object.entries(props);
-  if (!rows.length) { $('props').innerHTML = '<tr><td>No proposals yet. Run the advisor agent.</td></tr>'; return; }
-  $('props').innerHTML = '<tr><th>Instance</th><th>Action</th><th>Status</th><th>Reason</th><th></th></tr>' +
-    rows.map(([name, p]) => `<tr><td>${esc(name)}</td><td>${badge(p.action)}</td><td>${esc(p.status)}</td><td class="wrap">${esc(p.reason)}</td><td>${
-      p.status === 'pending'
-        ? `<button data-n="${esc(name)}" data-d="approve">Approve</button> <button class="alt" data-n="${esc(name)}" data-d="reject">Reject</button>`
-        : ''}</td></tr>`).join('');
+/* ---------- table ---------- */
+function chips() {
+  const c = {}; S.recs.forEach((r) => (c[r.action] = (c[r.action] || 0) + 1));
+  const b = (k, l, n) => `<button class="chip" type="button" data-f="${k}" aria-pressed="${S.filter === k}">${esc(l)} ${n}</button>`;
+  $('chips').innerHTML = b('all', 'All', S.recs.length) + ORDER.filter((k) => c[k]).map((k) => b(k, k.replace('_', ' '), c[k])).join('');
+}
+function table() {
+  const q = S.q.trim().toLowerCase();
+  const rows = S.recs.filter((r) => (S.filter === 'all' || r.action === S.filter) && (!q || `${r.name} ${r.instance_type} ${r.reason}`.toLowerCase().includes(q)));
+  if (!S.recs.length) { $('table').innerHTML = '<tbody><tr><td class="empty">No recommendations yet. Run <code>python -m agent.collector</code> then <code>python -m agent.rules</code>.</td></tr></tbody>'; return; }
+  if (!rows.length) { $('table').innerHTML = '<tbody><tr><td class="empty">No instances match this filter.</td></tr></tbody>'; return; }
+  const f = (v, d = 1) => (v === '' || v == null || isNaN(v)) ? '–' : (+v).toFixed(d);
+  const body = rows.map((r) => {
+    const sv = S.savings.find((s) => s.name === r.name), p = S.props[r.name], cpu = +r.mean_cpu, open = S.open.has(r.name);
+    const act = p?.status === 'pending' ? `<div class="btns"><button class="btn pri" data-n="${esc(r.name)}" data-d="approve">Approve</button><button class="btn" data-n="${esc(r.name)}" data-d="reject">Reject</button></div>` : p?.status === 'approved' ? '<span class="sm">Ready to execute</span>' : '';
+    return `<tr class="row${open ? ' open' : ''}" data-r="${esc(r.name)}">
+      <td><span class="car">▸</span><span class="nm">${esc(r.name)}</span><div class="sm" style="margin-left:14px">${esc(r.instance_type)} · ${esc(r.state)}</div></td>
+      <td><div class="cpu num"><b>${isNaN(cpu) ? '–' : cpu.toFixed(1) + '%'}</b><i><u style="width:${Math.min(100, cpu || 0)}%"></u></i></div></td>
+      <td><span class="badge a-${esc(r.action)}">${esc(String(r.action).replace('_', ' '))}</span></td>
+      <td class="why">${esc(r.reason)}</td>
+      <td class="right num">${sv && +sv.saving_usd_month > 0 ? `<span class="sv">${usd(sv.saving_usd_month)}</span>` : '<span class="zero">–</span>'}</td>
+      <td>${p ? `<span class="badge s-${esc(p.status)}">${esc(p.status)}</span>` : '<span class="zero">none</span>'}</td>
+      <td>${act}</td></tr>` + (open ? `<tr class="det"><td colspan="7"><div class="stats num">
+        <div><b>${f(r.p95_cpu)}%</b><span>95th percentile CPU</span></div><div><b>${f(r.max_cpu)}%</b><span>peak CPU</span></div>
+        <div><b>${f(r.network_mb_per_hour, 2)}</b><span>network MB per hour</span></div><div><b>${f(r.offhours_running_pct, 0)}%</b><span>off-hours running</span></div>
+        </div></td></tr>` : '');
+  }).join('');
+  $('table').innerHTML = '<thead><tr><th>Instance</th><th>Mean CPU</th><th>Action</th><th>Why</th><th class="right">Saving / month</th><th>Proposal</th><th></th></tr></thead><tbody>' + body + '</tbody>';
 }
 
-function renderCpu(metrics) {
-  const byName = {};
-  metrics.forEach((m) => {
-    if (m.cpu_percent === '') return;
-    (byName[m.name] = byName[m.name] || []).push({ x: Date.parse(String(m.timestamp).replace(' ', 'T')), y: Number(m.cpu_percent) });
-  });
-  const datasets = Object.entries(byName).map(([name, pts], i) => ({
-    label: name, data: pts.sort((a, b) => a.x - b.x), borderColor: COLORS[i % COLORS.length], pointRadius: 0, tension: 0.2,
-  }));
-  if (cpuChart) cpuChart.destroy();
-  cpuChart = new Chart($('cpu'), {
-    type: 'line', data: { datasets },
-    options: { parsing: false, scales: {
-      x: { type: 'linear', ticks: { callback: (v) => new Date(v).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit' }), maxTicksLimit: 6 } },
-      y: { beginAtZero: true, title: { display: true, text: 'CPU %' } } } },
-  });
+/* ---------- charts ---------- */
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function charts() {
+  Chart.defaults.color = css('--muted'); Chart.defaults.borderColor = css('--line'); Chart.defaults.font.family = css('--sans');
+  const base = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ usePointStyle:true, boxWidth:8 } } } };
+  const by = {};
+  S.metrics.forEach((m) => { if (m.cpu_percent !== '') (by[m.name] = by[m.name] || []).push({ x:Date.parse(String(m.timestamp).replace(' ', 'T')), y:+m.cpu_percent }); });
+  const sets = Object.entries(by).map(([name, pts], i) => ({ label:name, data:pts.sort((a, b) => a.x - b.x), borderColor:PAL[i % PAL.length], pointRadius:0, borderWidth:2, tension:.25 }));
+  cpuChart?.destroy();
+  cpuChart = new Chart($('cpu'), { type:'line', data:{ datasets:sets }, options:{ ...base, parsing:false, interaction:{ mode:'nearest', intersect:false },
+    scales:{ x:{ type:'linear', grid:{ display:false }, ticks:{ maxTicksLimit:6, callback:(v) => new Date(v).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit' }) } }, y:{ beginAtZero:true, title:{ display:true, text:'CPU %' } } },
+    plugins:{ ...base.plugins, tooltip:{ callbacks:{ title:(i) => new Date(i[0].parsed.x).toLocaleString(), label:(c) => `${c.dataset.label}: ${c.parsed.y.toFixed(2)}%` } } } } });
+  const days = [...new Set(S.costs.map((c) => c.date))].sort(), svcs = [...new Set(S.costs.map((c) => c.service))];
+  const cs = svcs.map((s, i) => ({ label:s.replace(/^(Amazon|AWS)\s*/, ''), backgroundColor:PAL[i % PAL.length], data:days.map((d) => S.costs.filter((c) => c.date === d && c.service === s).reduce((t, c) => t + +c.cost_usd, 0)) }));
+  costChart?.destroy();
+  costChart = new Chart($('cost'), { type:'bar', data:{ labels:days.map((d) => d.slice(5)), datasets:cs }, options:{ ...base,
+    scales:{ x:{ stacked:true, grid:{ display:false }, ticks:{ maxTicksLimit:10 } }, y:{ stacked:true, beginAtZero:true, ticks:{ callback:(v) => '$' + v } } },
+    plugins:{ ...base.plugins, tooltip:{ callbacks:{ label:(c) => `${c.dataset.label}: $${c.parsed.y.toFixed(3)}` } } } } });
 }
 
-function renderCost(costs) {
-  const byDate = {};
-  costs.forEach((c) => { byDate[c.date] = (byDate[c.date] || 0) + Number(c.cost_usd); });
-  const labels = Object.keys(byDate).sort();
-  if (costChart) costChart.destroy();
-  costChart = new Chart($('cost'), {
-    type: 'bar',
-    data: { labels, datasets: [{ label: 'USD per day', data: labels.map((d) => byDate[d]), backgroundColor: COLORS[0] }] },
-    options: { scales: { y: { beginAtZero: true } } },
-  });
-}
-
+/* ---------- interaction ---------- */
+function toast(m, err) { const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = m; $('toasts').append(t); setTimeout(() => t.remove(), 3500); }
 document.addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-f]'); if (c) { S.filter = c.dataset.f; chips(); table(); return; }
   const b = e.target.closest('button[data-n]');
-  if (!b) return;
-  const r = await fetch(`/api/proposals/${encodeURIComponent(b.dataset.n)}/${b.dataset.d}`, { method: 'POST' });
-  if (!r.ok) alert((await r.json()).detail);
-  load();
+  if (b) {
+    const { n, d } = b.dataset; b.parentElement.querySelectorAll('button').forEach((x) => (x.disabled = true));
+    try {
+      if (DEMO) S.props[n].status = d === 'approve' ? 'approved' : 'rejected';
+      else { const r = await fetch(`/api/proposals/${encodeURIComponent(n)}/${d}`, { method:'POST' }); if (!r.ok) throw new Error((await r.json()).detail || r.statusText); }
+      toast(d === 'approve' ? `Approved ${n}` : `Rejected ${n}`);
+    } catch (err) { toast(err.message, true); }
+    load(); return;
+  }
+  const row = e.target.closest('tr.row');
+  if (row) { const n = row.dataset.r; S.open.has(n) ? S.open.delete(n) : S.open.add(n); table(); }
 });
+/* ---------- agent chat ---------- */
+const SID = 's' + Math.random().toString(36).slice(2, 10);
+function addMsg(cls, text, used) {
+  const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text;
+  if (used && used.length) { const u = document.createElement('div'); u.className = 'used'; u.textContent = 'Checked: ' + [...new Set(used)].join(', '); d.append(u); }
+  $('chatLog').append(d); $('chatLog').scrollTop = $('chatLog').scrollHeight; return d;
+}
+function addConfirm(c) {
+  const d = document.createElement('div'); d.className = 'confirm';
+  d.innerHTML = `<p><b>${esc(c.decision === 'approve' ? 'Approve' : 'Reject')}</b> the ${esc(c.action)} proposal for <b>${esc(c.name)}</b>?</p><div class="btns" style="justify-content:flex-start"><button class="btn pri" type="button">Confirm</button><button class="btn" type="button">Cancel</button></div>`;
+  const [yes, no] = d.querySelectorAll('button');
+  no.onclick = () => { d.remove(); addMsg('a', `Cancelled. ${c.name} is unchanged.`); };
+  yes.onclick = async () => {
+    yes.disabled = no.disabled = true;
+    try {
+      const r = await fetch(`/api/proposals/${encodeURIComponent(c.name)}/${c.decision}`, { method: 'POST' });
+      if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+      d.remove(); addMsg('a', `${c.name}: ${c.decision === 'approve' ? 'approved' : 'rejected'}.`); load();
+    } catch (err) { d.remove(); addMsg('a', 'Could not apply: ' + err.message); }
+  };
+  $('chatLog').append(d); $('chatLog').scrollTop = $('chatLog').scrollHeight;
+}
+async function send(text) {
+  text = text.trim(); if (!text) return;
+  addMsg('u', text); $('sugg').hidden = true;
+  if (DEMO) { addMsg('a', 'The agent needs the live API and your local model. Open the dashboard without ?demo=1.'); return; }
+  const wait = addMsg('a wait', 'Thinking. A local model can take up to a minute.');
+  $('chatSend').disabled = true;
+  try {
+    const r = await fetch('/api/agent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, session_id: SID }) });
+    const j = await r.json(); wait.remove();
+    if (!r.ok) { addMsg('a', j.detail || 'The agent failed.'); return; }
+    addMsg('a', j.reply, j.tools_used); j.confirmations.forEach(addConfirm); load();
+  } catch (err) { wait.remove(); addMsg('a', 'Could not reach the API: ' + err.message); }
+  finally { $('chatSend').disabled = false; $('chatIn').focus(); }
+}
+const openChat = (o) => { $('chat').classList.toggle('open', o); if (o) $('chatIn').focus(); };
+$('fab').onclick = () => openChat(true);
+$('chatClose').onclick = () => openChat(false);
+$('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('chatIn').value; $('chatIn').value = ''; send(v); });
+$('sugg').addEventListener('click', (e) => { if (e.target.matches('.chip')) send(e.target.textContent); });
+$('chatReset').onclick = () => { $('chatLog').innerHTML = ''; $('sugg').hidden = false; if (!DEMO) fetch('/api/agent/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'x', session_id: SID }) }); };
+addMsg('a', 'Ask me about your instances, savings or proposals. I can record proposals, but approving or rejecting always needs your confirmation.');
 
+$('search').addEventListener('input', (e) => { S.q = e.target.value; table(); });
+$('refresh').addEventListener('click', load);
+$('auto').addEventListener('change', (e) => { clearInterval(timer); if (e.target.checked) timer = setInterval(load, 30000); });
+function theme(t) { document.documentElement.dataset.theme = t; $('theme').textContent = t === 'dark' ? 'Light' : 'Dark'; try { localStorage.setItem('theme', t); } catch (_) {} if (S.at) charts(); }
+$('theme').addEventListener('click', () => theme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+let sv = null; try { sv = localStorage.getItem('theme'); } catch (_) {}
+theme(sv || 'light');
 load();
 </script>
 </body>

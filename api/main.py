@@ -8,11 +8,19 @@ import json
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 from agent.collector import DATA_DIR, ROOT
 from agent.proposals import decide, load_proposals
 
 app = FastAPI(title="Cloud Cost Optimizer")
+
+SESSIONS = {}  # session_id -> chat history (in memory, cleared on restart)
+
+
+class AgentRequest(BaseModel):
+    message: str
+    session_id: str = "default"
 
 
 def _csv(name):
@@ -57,6 +65,37 @@ def decide_proposal(name: str, decision: str):
         return decide(name, decision)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/agent")
+def agent_chat(req: AgentRequest):
+    """Plain `def` so FastAPI runs the slow model call in a worker thread."""
+    message = req.message.strip()
+    if not message:
+        raise HTTPException(status_code=400, detail="Message is empty.")
+    if len(message) > 1000:
+        raise HTTPException(status_code=400, detail="Message is too long (max 1000 characters).")
+
+    if len(SESSIONS) > 50:
+        SESSIONS.pop(next(iter(SESSIONS)))
+    history = SESSIONS.setdefault(req.session_id, [])
+    try:
+        from agent.chat import run_turn
+
+        return run_turn(history, message)
+    except ImportError:
+        raise HTTPException(status_code=503, detail="The ollama package is missing. Run: pip install ollama")
+    except Exception as e:
+        text = str(e)
+        if "connect" in text.lower() or "refused" in text.lower():
+            raise HTTPException(status_code=503, detail="Ollama is not running. Start it with: ollama serve")
+        raise HTTPException(status_code=500, detail=f"Agent error: {text}")
+
+
+@app.post("/api/agent/reset")
+def agent_reset(req: AgentRequest):
+    SESSIONS.pop(req.session_id, None)
+    return {"ok": True}
 
 
 @app.get("/")
