@@ -28,3 +28,9 @@ office_hours:
   start_hour: 9
   end_hour: 19
   weekdays_only: true
+
+
+# ---- AI agent ----
+llm_provider: ollama
+ollama_model: qwen3:8b
+agent_model: claude-sonnet-5-5
