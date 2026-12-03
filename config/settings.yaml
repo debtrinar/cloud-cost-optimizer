@@ -20,7 +20,7 @@ idle_cpu_percent: 5            # mean CPU below this = idle candidate
 idle_network_mb_per_hour: 5    # and network traffic below this = truly idle
 low_cpu_percent: 20            # theta_low: mean CPU below this = downsize candidate
 high_cpu_percent: 80           # theta_high: mean CPU above this = upsize candidate
-min_data_hours: 24             # less data than this = not enough to judge
+min_data_hours: 12             # less data than this = not enough to judge
 offhours_running_percent: 50   # office-hours server running more than this % of off-hours = schedule
 
 office_hours:
@@ -34,3 +34,16 @@ office_hours:
 llm_provider: ollama
 ollama_model: qwen3:8b
 agent_model: claude-sonnet-5-5
+
+
+# ---- Savings estimate (USD per hour, on-demand: verify for your region) ----
+hours_per_month: 730
+hourly_price_usd:
+  t3.micro: 0.0104
+  t3.small: 0.0208
+  t3.medium: 0.0416
+  t3.large: 0.0832
+downsize_map:
+  t3.large: t3.medium
+  t3.medium: t3.small
+  t3.small: t3.micro
