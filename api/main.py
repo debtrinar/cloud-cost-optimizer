@@ -2,18 +2,22 @@
 
 Run:  python -m uvicorn api.main:app --port 8000
 Open: http://127.0.0.1:8000
+Real AWS actions (stop/rightsize/decommission) only run if you start with APPLY_ACTIONS=1.
 """
 import json
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from agent.collector import DATA_DIR, ROOT
 from agent.proposals import decide, load_proposals
+from api.agent_actions import router as actions_router   # NEW
 
 app = FastAPI(title="Cloud Cost Optimizer")
+app.include_router(actions_router)                         # NEW
 
 SESSIONS = {}  # session_id -> chat history (in memory, cleared on restart)
 
@@ -101,3 +105,7 @@ def agent_reset(req: AgentRequest):
 @app.get("/")
 def index():
     return FileResponse(ROOT / "dashboard" / "index.html")
+
+
+# NEW: serves penny.css and penny.js from dashboard/ at /static/...  (keep this LAST)
+app.mount("/static", StaticFiles(directory=ROOT / "dashboard"), name="static")

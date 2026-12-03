@@ -138,6 +138,7 @@
     header,.chip[aria-pressed="true"],.step .n { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
 </style>
+<link rel="stylesheet" href="/static/penny.css">
 </head>
 <body>
 <header>
@@ -410,5 +411,6 @@ let sv = null; try { sv = localStorage.getItem('theme'); } catch (_) {}
 theme(sv || 'light');
 load();
 </script>
+<script src="/static/penny.js"></script>
 </body>
 </html>
