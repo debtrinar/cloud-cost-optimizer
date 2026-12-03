@@ -15,9 +15,11 @@ from pydantic import BaseModel
 from agent.collector import DATA_DIR, ROOT
 from agent.proposals import decide, load_proposals
 from api.agent_actions import router as actions_router   # NEW
+from api.analytics import router as analytics_router     # NEW (agent charts)
 
 app = FastAPI(title="Cloud Cost Optimizer")
 app.include_router(actions_router)                         # NEW
+app.include_router(analytics_router)                       # NEW (agent charts)
 
 SESSIONS = {}  # session_id -> chat history (in memory, cleared on restart)
 
